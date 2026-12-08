@@ -1,4 +1,14 @@
 # Room Monitor Changelog
+
+## v7.3.2 — query-enabled source update
+
+- Add GetS (cached) and GetF (fresh) single, group and all-sensor MQTT queries, with bounded rate and timeout; preserve existing commands and reporting schedules.
+- Add BSEC IAQ, breath VOC, estimated CO2, raw gas resistance, gas percentage and three status records using the Message type and separate backend IDs.
+- Preserve legacy telemetry mappings and NVS schema; filter invalid/stale measurements.
+- Add sound ADC diagnostics, independent validity for sound and light, and hardware-selectable transfer direction. Inverted calibration remains provisional.
+- Clarify local measurement labels; extend host regression coverage and public release checks.
+- Retain existing security checks, dependency declarations and third-party licensing restrictions. Source only; no binaries.
+
 ## v7.3.2 - MQTT commissioning-test reliability
 
 - Fixed the Configuration-page MQTT/TLS test so active saved settings reuse the already-connected production MQTT session rather than allocating a second TLS client.

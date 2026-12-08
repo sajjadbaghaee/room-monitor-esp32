@@ -8,9 +8,6 @@ namespace Config
 // -----------------------------------------------------------------------------
 // Device identity / backend protocol
 // -----------------------------------------------------------------------------
-// Public template defaults are intentionally not connected to a live deployment.
-// Configure a unique node ID, broker, MQTT topics and backend record IDs on each
-// device before using production telemetry. Existing NVS values are not changed.
 constexpr char DEFAULT_NODE_ID[] = "room-monitor-001";
 constexpr char DEFAULT_MQTT_HOST[] = "broker.example.invalid";
 constexpr uint16_t DEFAULT_MQTT_PORT = 1883;
@@ -19,8 +16,6 @@ constexpr char DEFAULT_MQTT_SUBSCRIBE_TOPIC[] = "room-monitor/commands";
 constexpr uint8_t DEFAULT_MQTT_QOS = 1;
 constexpr char WIFI_MANAGER_AP_NAME[] = "RoomMonitoring-WIFI-MANAGER";
 
-// Replace these non-production IDs through the protected Configuration page.
-// The application accepts backend-specific identifiers; these are not real IDs.
 constexpr char ID_TEMPERATURE[] = "CONFIGURE_TEMPERATURE_ID";
 constexpr char ID_HUMIDITY[] = "CONFIGURE_HUMIDITY_ID";
 constexpr char ID_CO2[] = "CONFIGURE_CO2_ID";
@@ -177,7 +172,13 @@ constexpr size_t DISPLAY_BUFFER_SIZE = 24;
 constexpr uint8_t SOUND_PIN = 36;
 constexpr uint16_t SOUND_SAMPLE_COUNT = 25;
 constexpr uint16_t SOUND_SAMPLE_DELAY_MS = 5;
-constexpr float SOUND_DISCONNECTED_MV = 50.0f;
+// Public source retains the observed-direction private variant by default.
+// Set ROOM_MONITOR_SOUND_INVERTED=0 at build time for nominal SEN0232 wiring.
+#ifndef ROOM_MONITOR_SOUND_INVERTED
+#define ROOM_MONITOR_SOUND_INVERTED 1
+#endif
+constexpr uint32_t SOUND_MIN_MV = 600;
+constexpr uint32_t SOUND_MAX_MV = 2600;
 
 // -----------------------------------------------------------------------------
 // Factory reset

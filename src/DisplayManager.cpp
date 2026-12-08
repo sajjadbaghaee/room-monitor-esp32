@@ -58,7 +58,7 @@ void updatePage()
         return;
     }
 
-    if (!s.soundLightValid)
+    if (!s.bsecValid && !std::isfinite(s.sound) && !std::isfinite(s.light))
     {
         showDisplay("Initi.", String(initializingCounter++));
         return;
@@ -88,16 +88,16 @@ void updatePage()
         showDisplay("Pre.", String(s.pressure, 0));
         break;
     case 3:
-        showDisplay("Air Qu.", String(s.iaq, 1));
+        showDisplay("IAQ", String(s.iaq, 1));
         break;
     case 4:
-        showDisplay("CO2.", String(s.co2, 1));
+        showDisplay("eCO2", String(s.co2, 1));
         break;
     case 5:
-        showDisplay("VOC.", String(s.voc, 1));
+        showDisplay("bVOC", String(s.voc, 1));
         break;
     case 6:
-        showDisplay("Sound", String(s.sound, 0));
+        showDisplay("Sound", std::isfinite(s.sound) ? String(s.sound, 0) : String("N/A"));
         break;
     case 7:
         showDisplay("Light", String(s.light, 0));

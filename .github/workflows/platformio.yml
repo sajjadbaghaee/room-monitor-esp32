@@ -18,6 +18,8 @@ jobs:
           node-version: "22"
       - name: Scan public repository for accidental secrets
         run: python tools/audit_public_release.py
+      - name: Check public BSEC configuration
+        run: python tools/audit_bsec_public.py
       - name: Generate temporary CI-only administrator credential
         run: python tools/generate_secrets.py
       - name: Install PlatformIO
@@ -26,6 +28,8 @@ jobs:
         run: python tools/validate_project.py
       - name: Browser JavaScript syntax checks
         run: python tools/check_inline_js.py
+      - name: BSEC telemetry host regression
+        run: python test/test_bsec_telemetry_host.py
       - name: Build firmware
         run: platformio run
       - name: Build SPIFFS

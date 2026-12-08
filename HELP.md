@@ -34,3 +34,9 @@ Check Wi-Fi SSID and IP, time synchronization, MQTT host and port, TLS mode/CA c
 - Do not assume a firmware flash removes old broker credentials: NVS is separate from application code.
 - Factory reset removes device settings and changed administrator credentials, returning the device to the locally compiled bootstrap password. Make a secure record of necessary settings first.
 - OTA is for trusted, authenticated local administration. Never make the device's HTTP port publicly accessible.
+
+
+## Query and BSEC help
+
+- [MQTT query command reference](MQTT_QUERY_HELP.md)
+- [BSEC registration, thresholds and sound diagnostics](BSEC_TELEMETRY.md)

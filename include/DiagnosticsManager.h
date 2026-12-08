@@ -20,7 +20,7 @@ void recordMqttCommand();
 void recordMqttTest(const String &outcome, const String &message);
 void recordNtpSync();
 void recordBsecSample(bool success, int bsecStatus, int bmeStatus, uint8_t accuracy);
-void recordSoundSample(bool success);
+void recordSoundSample(bool success, uint32_t averageMv, uint32_t minMv, uint32_t maxMv, int offset);
 void recordLightSample(bool success);
 void recordLoginSuccess();
 void recordLoginFailure();

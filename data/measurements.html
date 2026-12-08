@@ -95,7 +95,7 @@
       <article class="history-card" data-metric="co2">
         <div class="history-card-head">
           <div>
-            <span class="history-label"><span class="mini-dot co2"></span>CO₂ equivalent</span>
+            <span class="history-label"><span class="mini-dot co2"></span>Estimated eCO₂</span>
             <div class="history-reading"><strong id="value-co2">—</strong><span>ppm</span></div>
           </div>
           <span class="history-samples"><span id="count-co2">0</span> samples</span>
@@ -107,7 +107,7 @@
       <article class="history-card" data-metric="iaq">
         <div class="history-card-head">
           <div>
-            <span class="history-label"><span class="mini-dot air"></span>Air quality</span>
+            <span class="history-label"><span class="mini-dot air"></span>IAQ</span>
             <div class="history-reading"><strong id="value-iaq">—</strong><span>index</span></div>
           </div>
           <span class="history-samples"><span id="count-iaq">0</span> samples</span>
@@ -119,7 +119,7 @@
       <article class="history-card" data-metric="voc">
         <div class="history-card-head">
           <div>
-            <span class="history-label"><span class="mini-dot voc"></span>VOC equivalent</span>
+            <span class="history-label"><span class="mini-dot voc"></span>Breath VOC Equivalent</span>
             <div class="history-reading"><strong id="value-voc">—</strong><span>ppm</span></div>
           </div>
           <span class="history-samples"><span id="count-voc">0</span> samples</span>
@@ -221,9 +221,9 @@
         if (text) text.textContent = ok ? "Live history" : "Sensor endpoint unavailable";
       }
 
-      function updateSummary(key) {
+      function updateSummary(key, currentValue) {
         var config = metrics[key];
-        var latest = config.points.length ? config.points[config.points.length - 1].value : null;
+        var latest = finiteNumber(currentValue) ? currentValue : null;
 
         document.getElementById("value-" + key).textContent = formatValue(latest, config.decimals);
         document.getElementById("min-" + key).textContent = formatValue(config.min, config.decimals);
@@ -349,7 +349,7 @@
             if (config.min === null || value < config.min) config.min = value;
             if (config.max === null || value > config.max) config.max = value;
           }
-          updateSummary(key);
+          updateSummary(key, value);
           drawChart(key);
         });
       }

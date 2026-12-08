@@ -44,6 +44,9 @@ uint32_t lastNtpSyncMs = 0;
 
 uint32_t lastBsecSampleMs = 0;
 uint32_t lastSoundSampleMs = 0;
+uint32_t soundAverageMv = 0, soundMinMv = 0, soundMaxMv = 0;
+int soundOffsetUsed = 0;
+bool soundAttempted = false;
 uint32_t lastLightSampleMs = 0;
 uint32_t bsecFailureCount = 0;
 uint32_t soundFailureCount = 0;
@@ -251,9 +254,14 @@ void DiagnosticsManager::recordBsecSample(bool success, int bsecStatus, int bmeS
     unlockDiagnostics();
 }
 
-void DiagnosticsManager::recordSoundSample(bool success)
+void DiagnosticsManager::recordSoundSample(bool success, uint32_t averageMv, uint32_t minMv, uint32_t maxMv, int offset)
 {
     if (!lockDiagnostics()) return;
+    soundAttempted = true;
+    soundAverageMv = averageMv;
+    soundMinMv = minMv;
+    soundMaxMv = maxMv;
+    soundOffsetUsed = offset;
     if (success)
     {
         lastSoundSampleMs = millis();
@@ -325,6 +333,9 @@ String DiagnosticsManager::json()
     uint32_t wifiReconnects, wifiConnectedMs, mqttReconnects, mqttAttempts;
     uint32_t mqttConnectedMs, mqttPublishMs, mqttCommandMs, mqttTestMs, ntpSyncMs;
     uint32_t bsecMs, soundMs, lightMs;
+    uint32_t avgMv = 0, minMv = 0, maxMv = 0;
+    int offsetUsed = 0;
+    bool attempted = false;
     uint32_t bsecFailures, soundFailures, lightFailures;
     uint32_t bsecConsecutive, soundConsecutive, lightConsecutive;
     uint32_t loginOk, loginFail, controlledRestartMs;
@@ -349,6 +360,11 @@ String DiagnosticsManager::json()
         ntpSyncMs = lastNtpSyncMs;
         bsecMs = lastBsecSampleMs;
         soundMs = lastSoundSampleMs;
+        avgMv = soundAverageMv;
+        minMv = soundMinMv;
+        maxMv = soundMaxMv;
+        offsetUsed = soundOffsetUsed;
+        attempted = soundAttempted;
         lightMs = lastLightSampleMs;
         bsecFailures = bsecFailureCount;
         soundFailures = soundFailureCount;
@@ -470,7 +486,12 @@ String DiagnosticsManager::json()
     json += stale(soundMs, Config::SOUND_LIGHT_STALE_AFTER_MS) ? "true" : "false";
     json += ",\"lastSampleAgeSec\":" + String(ageSeconds(soundMs));
     json += ",\"failureCount\":" + String(soundFailures);
-    json += ",\"consecutiveFailures\":" + String(soundConsecutive) + "},\"light\":{\"healthy\":";
+    json += ",\"consecutiveFailures\":" + String(soundConsecutive);
+    json += ",\"averageMv\":" + (attempted ? String(avgMv) : String("null"));
+    json += ",\"minMv\":" + (attempted ? String(minMv) : String("null"));
+    json += ",\"maxMv\":" + (attempted ? String(maxMv) : String("null"));
+    json += ",\"offsetUsed\":" + (attempted ? String(offsetUsed) : String("null"));
+    json += "},\"light\":{\"healthy\":";
     json += (!stale(lightMs, Config::SOUND_LIGHT_STALE_AFTER_MS) && lightConsecutive == 0) ? "true" : "false";
     json += ",\"stale\":";
     json += stale(lightMs, Config::SOUND_LIGHT_STALE_AFTER_MS) ? "true" : "false";

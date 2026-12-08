@@ -39,3 +39,6 @@ private/
 *.sqlite3
 *.db
 *.zip
+
+# Per-device BSEC backend registration
+include/BsecSensorIds.local.h

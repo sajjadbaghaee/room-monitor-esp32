@@ -85,12 +85,22 @@ struct SensorReadings
     float temperature = NAN;
     float humidity = NAN;
     float pressure = NAN;
-    float iaq = NAN;
-    float co2 = NAN;
-    float voc = NAN;
+    float iaq = NAN;  // Calibrated BSEC indoor air quality (IAQ) index.
+    float co2 = NAN;  // Calibrated BSEC CO2 equivalent, not direct NDIR CO2.
+    float voc = NAN;  // Calibrated BSEC breath VOC equivalent (virtual output).
+    float gasResistance = NAN; // Raw BME680/BSEC gas resistance, ohms.
+    float gasPercentage = NAN; // BSEC gas percentage virtual output.
+    uint8_t iaqAccuracy = 0;  // BSEC IAQ algorithm calibration/accuracy state.
+    uint8_t stabilizationStatus = 0; // BSEC sensor stabilization state.
+    uint8_t runInStatus = 0; // BSEC run-in state.
+    bool stabilizationStatusValid = false;
+    bool runInStatusValid = false;
     float sound = NAN;
     float light = NAN;
 
+    uint32_t bsecStartMs = 0, bsecSampleMs = 0;
+    uint32_t auxStartMs = 0, auxSampleMs = 0;
+    bool auxSampled = false;
     bool bsecValid = false;
     bool soundLightValid = false;
 };
@@ -105,6 +115,10 @@ struct LastSentReadings
     float voc = NAN;
     float sound = NAN;
     float light = NAN;
+    // -1 means no value has been sent yet. No NVS data is added.
+    int16_t iaqAccuracy = -1;
+    int16_t stabilizationStatus = -1;
+    int16_t runInStatus = -1;
 };
 
 struct NetworkState

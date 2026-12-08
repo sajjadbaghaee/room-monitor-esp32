@@ -136,7 +136,7 @@ if (ROOT / "src/DiagnosticsPage.h").exists():
     fail("Diagnostics page must remain in SPIFFS, not firmware-resident PROGMEM")
 if '#include <WiFiClientSecure.h>' in mqtt:
     fail("MQTT commissioning test must reuse ESP-MQTT instead of WiFiClientSecure")
-if 'data/diagnostics.html' not in [str(Path("data/diagnostics.html"))]:
+if 'data/diagnostics.html' not in [Path("data/diagnostics.html").as_posix()]:
     fail("internal validator error")
 
 # v7.3.2 MQTT commissioning test must reuse the live production session for

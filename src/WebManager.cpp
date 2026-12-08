@@ -67,7 +67,7 @@ String processor(const String &var)
     if (var == "CO2_web") return String(s.co2, 2);
     if (var == "VOC_web") return String(s.voc, 2);
     if (var == "Pressure_web") return String(s.pressure, 2);
-    if (var == "Sound_web") return String(s.sound, 0);
+    if (var == "Sound_web") return std::isfinite(s.sound) ? String(s.sound, 0) : String("N/A");
     if (var == "Light_web") return String(s.light, 0);
 
     return "";

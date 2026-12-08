@@ -15,6 +15,19 @@ namespace
 Bsec iaqSensor;
 BH1750 lightMeter;
 
+// The Bosch Bsec wrapper exposes stabStatus/runInStatus as float signals.
+// Store integral status codes only; do not round or invent interpretations.
+bool decodeBsecStatus(float signal, uint8_t &out)
+{
+    if (!std::isfinite(signal) || signal < 0.0f || signal > 255.0f ||
+        std::floor(signal) != signal)
+    {
+        return false;
+    }
+    out = static_cast<uint8_t>(signal);
+    return true;
+}
+
 void checkIaqSensorStatus()
 {
     if (iaqSensor.bsecStatus < BSEC_OK)
@@ -42,27 +55,29 @@ void checkIaqSensorStatus()
 
 float readSoundDb()
 {
-    // DFRobot SEN0232: 0.6 V -> 30 dBA and 2.6 V -> 130 dBA.
-    // Therefore dBA = output voltage * 50.
-    uint32_t totalMilliVolts = 0;
-
+    // Provisional inverted transfer function for this device, based on observed
+    // response: 600..2600 mV maps to 130..30 dBA. Not the nominal SEN0232
+    // transfer function; validate against a reference meter before production.
+    // Reject out-of-range electrical signals rather than clamping them.
+    uint32_t total = 0, minimum = UINT32_MAX, maximum = 0;
     for (uint16_t i = 0; i < Config::SOUND_SAMPLE_COUNT; ++i)
     {
-        totalMilliVolts += analogReadMilliVolts(Config::SOUND_PIN);
+        const uint32_t mv = analogReadMilliVolts(Config::SOUND_PIN);
+        total += mv;
+        if (mv < minimum) minimum = mv;
+        if (mv > maximum) maximum = mv;
         delay(Config::SOUND_SAMPLE_DELAY_MS);
     }
-
-    const float averageMilliVolts =
-        static_cast<float>(totalMilliVolts) /
-        static_cast<float>(Config::SOUND_SAMPLE_COUNT);
-
-    if (averageMilliVolts < Config::SOUND_DISCONNECTED_MV)
-    {
-        return NAN;
-    }
-
-    const float voltage = averageMilliVolts / 1000.0f;
-    return (voltage * 50.0f) + static_cast<float>(settings.soundOffset);
+    const float average = static_cast<float>(total) / Config::SOUND_SAMPLE_COUNT;
+    const int offset = settings.soundOffset;
+    const float db = ROOM_MONITOR_SOUND_INVERTED
+        ? (160.0f - average * 0.05f + offset)
+        : (average * 0.05f + offset);
+    const bool valid = minimum >= Config::SOUND_MIN_MV &&
+                       maximum <= Config::SOUND_MAX_MV &&
+                       db >= 30.0f && db <= 130.0f;
+    DiagnosticsManager::recordSoundSample(valid, static_cast<uint32_t>(average + 0.5f), minimum, maximum, offset);
+    return valid ? db : NAN;
 }
 } // namespace
 
@@ -103,16 +118,24 @@ void SensorManager::begin()
 
 void SensorManager::updateBsec()
 {
+    const uint32_t started = millis();
     if (!iaqSensor.run())
     {
         checkIaqSensorStatus();
         if (iaqSensor.bsecStatus < BSEC_OK || iaqSensor.bme68xStatus < BME68X_OK)
         {
+            // A real BSEC/BME error invalidates the previous sample; a normal
+            // run() == false (no scheduled output) does not.
+            SensorReadings &s = appState.sensors;
+            s.bsecValid = false;
+            s.stabilizationStatusValid = false;
+            s.runInStatusValid = false;
+            s.iaqAccuracy = iaqSensor.iaqAccuracy;
             DiagnosticsManager::recordBsecSample(
                 false,
                 iaqSensor.bsecStatus,
                 iaqSensor.bme68xStatus,
-                iaqSensor.iaqAccuracy);
+                s.iaqAccuracy);
         }
         return;
     }
@@ -124,10 +147,24 @@ void SensorManager::updateBsec()
     s.co2 = iaqSensor.co2Equivalent + settings.co2Offset;
     s.voc = iaqSensor.breathVocEquivalent + settings.vocOffset;
 
+    // Raw gas resistance is a physical BME680 measurement in ohms. BSEC's
+    // wrapper uses 0 for unpopulated outputs, so do not report 0 as resistance.
+    s.gasResistance = (std::isfinite(iaqSensor.gasResistance) &&
+                       iaqSensor.gasResistance > 0.0f)
+                          ? iaqSensor.gasResistance : NAN;
+    s.gasPercentage = iaqSensor.gasPercentage;
+    s.iaqAccuracy = iaqSensor.iaqAccuracy;
+    s.stabilizationStatusValid =
+        decodeBsecStatus(iaqSensor.stabStatus, s.stabilizationStatus);
+    s.runInStatusValid =
+        decodeBsecStatus(iaqSensor.runInStatus, s.runInStatus);
+
     // BSEC pressure is Pa. Preserve the legacy Ofap scale (0.1 hPa/unit).
     s.pressure = (iaqSensor.pressure / 100.0f) + (settings.pressureOffset / 10.0f);
 
     s.bsecValid =
+        iaqSensor.bsecStatus >= BSEC_OK &&
+        iaqSensor.bme68xStatus >= BME68X_OK &&
         std::isfinite(s.temperature) &&
         std::isfinite(s.humidity) &&
         std::isfinite(s.iaq) &&
@@ -135,17 +172,19 @@ void SensorManager::updateBsec()
         std::isfinite(s.voc) &&
         std::isfinite(s.pressure);
 
+    if (s.bsecValid) { s.bsecStartMs = started; s.bsecSampleMs = millis(); }
     DiagnosticsManager::recordBsecSample(
         s.bsecValid,
         iaqSensor.bsecStatus,
         iaqSensor.bme68xStatus,
-        iaqSensor.iaqAccuracy);
+        s.iaqAccuracy);
 }
 
 void SensorManager::updateSoundAndLight()
 {
     SensorReadings &s = appState.sensors;
 
+    s.auxStartMs = millis();
     s.sound = readSoundDb();
 
     const float rawLight = lightMeter.readLightLevel();
@@ -164,6 +203,7 @@ void SensorManager::updateSoundAndLight()
 
     const bool soundValid = std::isfinite(s.sound);
     s.soundLightValid = soundValid && lightValid;
-    DiagnosticsManager::recordSoundSample(soundValid);
     DiagnosticsManager::recordLightSample(lightValid);
+    s.auxSampleMs = millis();
+    s.auxSampled = true;
 }

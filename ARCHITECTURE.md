@@ -99,3 +99,8 @@ ESP-MQTT automatic broker reconnect remains enabled, while the Room Monitor serv
 `DiagnosticsManager` owns operational counters and health snapshots without taking over normal sensing/communications responsibilities. `CertificateManager` owns X.509 CA parsing/inspection. `VersionInfo` is the single firmware version/build identity source. Deep engineering state is exposed through protected `/diagnostics`, while `/system` remains a concise OTA/health surface.
 
 The architecture intentionally stops here rather than splitting every small responsibility into another class. MQTT wire compatibility and sensor/backend mappings remain owned by the existing modules.
+
+
+## Query-based telemetry
+
+`MqttManager` forwards GetS/GetF commands to `QueryManager`. The sensor task services one pending query with a one-second admission interval and a 25-second fresh-query deadline. `TelemetryService::queueQuery` emits selected valid measurements without updating deadband references or periodic timers. BSEC and auxiliary acquisition remain on their normal schedules. Query responses use the ordinary SensorData envelope, without a request ID or acquisition timestamp. See [MQTT_QUERY_HELP.md](MQTT_QUERY_HELP.md).

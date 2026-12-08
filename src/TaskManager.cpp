@@ -14,6 +14,7 @@
 #include "SensorManager.h"
 #include "SettingsManager.h"
 #include "TelemetryService.h"
+#include "QueryManager.h"
 
 namespace
 {
@@ -67,7 +68,6 @@ void sensorTask(void *)
 
         if (appState.network.wifiConnected &&
             appState.sensors.bsecValid &&
-            appState.sensors.soundLightValid &&
             now - lastFullSendMs >= settings.sendIntervalSec * 1000UL)
         {
             lastFullSendMs = now;
@@ -83,6 +83,7 @@ void sensorTask(void *)
         }
 
         TelemetryService::processDeadbands();
+        QueryManager::service();
         esp_task_wdt_reset();
         vTaskDelay(pdMS_TO_TICKS(Config::TASK_DELAY_MS));
     }

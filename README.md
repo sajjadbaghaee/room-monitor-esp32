@@ -1,5 +1,13 @@
 # Room Monitor v7.3.2 — ESP32 environmental monitoring
 
+## Query-enabled update (v7.3.2)
+
+The firmware now supports periodic, event-driven and query-based MQTT telemetry. Send `GetS:IAQ,Sound` to request cached measurements, or `GetF:All` for measurements acquired after the request. See [MQTT_QUERY_HELP.md](MQTT_QUERY_HELP.md) for individual and group selectors, timing and limitations. See [BSEC_TELEMETRY.md](BSEC_TELEMETRY.md) for the eight new BSEC records, legacy aliases, sound calibration and remote deadbands.
+
+**New BSEC IDs are configured separately from the legacy NVS IDs:** copy `include/BsecSensorIds.example.h` to the Git-ignored `include/BsecSensorIds.local.h`, assign your own registered backend IDs and rebuild. The public defaults are non-production placeholders. The inverted sound conversion is retained for the tested hardware variant; nominal wiring can select the non-inverted conversion with `-DROOM_MONITOR_SOUND_INVERTED=0`. Reference calibration is required.
+
+The host regression is run with `python test/test_bsec_telemetry_host.py` (requires g++). Run `python tools/audit_bsec_public.py` as well as the existing public-release checks. No firmware binaries are distributed here.
+
 ESP32 / PlatformIO firmware for local indoor-environment monitoring and MQTT telemetry. This repository is a **sanitized public source-code release**, not a ready-to-deploy device image. All broker, device and backend record IDs in the source are safe example values.
 
 

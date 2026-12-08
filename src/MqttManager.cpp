@@ -17,6 +17,7 @@
 #include "DiagnosticsManager.h"
 #include "SettingsManager.h"
 #include "TelemetryService.h"
+#include "QueryManager.h"
 #include "TimeManager.h"
 
 namespace
@@ -140,7 +141,11 @@ void processCommand(const String &message)
     String value = message.substring(4);
     value.trim();
 
-    if (command == "Ping")
+    if (command == "GetS" || command == "GetF")
+    {
+        QueryManager::submit(value.c_str(), command == "GetF");
+    }
+    else if (command == "Ping")
     {
         if (value.toInt() == 1)
         {
